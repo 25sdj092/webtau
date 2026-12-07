@@ -57,7 +57,7 @@ Claude and ChatGPT expose connector setup through different account settings and
 
 `create_song` refuses to replace an existing song containing notes unless the user has confirmed the replacement and the AI sends `confirmReplace: true`. Project reads return at most 512 notes per call so the browser relay stays within its message-size limit.
 
-`render_song` synthesizes audio in the connected browser but does not start playback. Browser playback may require a user gesture; use WebTAU's Play button after rendering.
+`render_song` starts synthesis in the connected browser and returns immediately. Poll `get_render_status` until the status is `ready`; then use WebTAU's Play button. Browser playback may require a user gesture.
 
 ## Local development
 
@@ -71,7 +71,7 @@ npm run check
 npm run dev
 ```
 
-For local WebTAU development, set the browser endpoint to `ws://localhost:8787/browser` (or the URL Wrangler prints) and use the same local secret. For a local OAuth test, use the exact MCP resource URL printed by the local Worker and configure it in `MCP_RESOURCE`.
+For local WebTAU development, set `ALLOWED_ORIGIN` to the exact local app origin (for example `http://localhost:5173`) and the browser endpoint to `ws://localhost:8787/browser` (or the URL Wrangler prints). Use the same local secret. For a local OAuth test, set `MCP_RESOURCE` to the exact MCP URL printed by the local Worker, including `/mcp`.
 
 ## Smoke test
 
@@ -79,7 +79,7 @@ For local WebTAU development, set the browser endpoint to `ws://localhost:8787/b
 2. Confirm `get_bridge_status` reports `connected: true`.
 3. Call `get_status` and verify the loaded voicebank and project counts.
 4. Create a test song, add a small batch of notes and lyrics, then call `validate_lyrics`.
-5. Call `render_song`; confirm the browser reaches `ready`. Press Play in WebTAU to hear it.
+5. Call `render_song`, then poll `get_render_status` until it reports `ready`. Press Play in WebTAU to hear it.
 6. Confirm that closing the WebTAU tab causes later tool calls to return a disconnected error.
 
 No voicebank files or rendered audio are uploaded to the Worker.
