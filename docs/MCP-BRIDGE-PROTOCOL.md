@@ -1,0 +1,92 @@
+# WebTAU browser bridge protocol
+
+This protocol connects one open WebTAU browser tab to a separately hosted MCP relay.
+The relay exposes the standard MCP interface to Claude and ChatGPT; this browser-side
+connection only carries allow-listed WebTAU tool calls.
+
+## Connection
+
+1. The WebTAU user explicitly starts a connection to a trusted `wss://` relay.
+2. The browser sends `{ "type": "authenticate", "token": "<pairing-token>" }`.
+3. The relay verifies the pairing token and responds with `{ "type": "authenticated" }`.
+4. The relay may then send tool calls.
+
+The browser does not persist the token. It remains in memory for the lifetime of the connection.
+
+## Tool call
+
+Relay to browser:
+
+```json
+{
+  "type": "tool_call",
+  "id": "request-123",
+  "tool": "add_notes",
+  "arguments": {
+    "notes": [
+      { "tick": 0, "length": 240, "pitch": 60, "lyric": "ka" },
+      { "tick": 240, "length": 240, "pitch": 62, "lyric": "ki" }
+    ]
+  }
+}
+```
+
+Browser to relay:
+
+```json
+{
+  "type": "tool_result",
+  "id": "request-123",
+  "result": {
+    "ok": true,
+    "data": {
+      "added": 2,
+      "totalNotes": 2
+    }
+  }
+}
+```
+
+The response is either `{ "ok": true, "data": ... }` or
+`{ "ok": false, "error": { "code": "...", "message": "..." } }`.
+
+## Keepalive and errors
+
+- Relay may send `{ "type": "ping" }`; browser responds with `{ "type": "pong" }`.
+- Authentication failure is reported as `{ "type": "authentication_failed" }`.
+- Request IDs must be unique while a request is in flight.
+- Messages larger than 1 MB are rejected.
+- The browser only accepts the fixed tool allow-list in `command-api.ts`.
+- Arbitrary JavaScript, dynamic property lookup and arbitrary file-system access are not exposed.
+
+## Initial tool allow-list
+
+- `get_status`
+- `get_project`
+- `create_song`
+- `set_tempo`
+- `add_track`
+- `add_notes`
+- `set_lyrics`
+- `validate_lyrics`
+- `render_song`
+- `get_render_status`
+
+## Music data conventions
+
+- Positions and durations use ticks.
+- One quarter note is `PPQ = 480` ticks.
+- Pitches use MIDI note numbers (12–119).
+- Default note length is not inferred by the bridge; the caller must supply a length.
+- A batch accepts at most 512 notes.
+- A project may contain at most 2,000 notes through MCP commands.
+- The browser performs synthesis. The relay must not upload or synthesize voicebank audio.
+
+## Security notes
+
+- Production relay connections must use WSS.
+- Pairing tokens must be high-entropy, revocable and scoped to one browser session.
+- The relay must authorize each tool call and bind it to the browser session that paired it.
+- Do not put pairing tokens in URLs, source code, public repository secrets, or logs.
+- Voicebank loading remains a user action in the browser. The bridge does not accept arbitrary
+  remote paths or URLs as voicebank sources.
