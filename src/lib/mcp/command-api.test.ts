@@ -81,6 +81,25 @@ describe('WebTAU MCP command API', () => {
 		expect(project.notes[0].lyric).toBe('a');
 	});
 
+
+	it('requires explicit confirmation before replacing an existing song', async () => {
+		await executeMcpTool('add_notes', {
+			notes: [{ tick: 0, length: 240, pitch: 60, lyric: 'ka' }]
+		});
+
+		const blocked = await executeMcpTool('create_song', { name: 'Replacement' });
+		expect(blocked.ok).toBe(false);
+		expect(project.notes).toHaveLength(1);
+
+		const replaced = await executeMcpTool('create_song', {
+			name: 'Replacement',
+			confirmReplace: true
+		});
+		expect(replaced.ok).toBe(true);
+		expect(project.name).toBe('Replacement');
+		expect(project.notes).toHaveLength(0);
+	});
+
 	it('rejects unknown tool names', async () => {
 		const result = await executeMcpTool('run_javascript', { code: 'alert(1)' });
 		expect(result).toMatchObject({
