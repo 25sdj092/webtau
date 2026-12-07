@@ -40,8 +40,12 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 
 	report('connecting');
 
-	const send = (message: unknown) => {
-		if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+	const send = (message: unknown): boolean => {
+		if (socket.readyState !== WebSocket.OPEN) return false;
+		const payload = JSON.stringify(message);
+		if (new TextEncoder().encode(payload).byteLength > 1_000_000) return false;
+		socket.send(payload);
+		return true;
 	};
 
 	socket.addEventListener('open', () => {
@@ -49,7 +53,7 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 	});
 
 	socket.addEventListener('message', async (event: MessageEvent) => {
-		if (typeof event.data !== 'string' || event.data.length > 1_000_000) {
+		if (typeof event.data !== 'string' || new TextEncoder().encode(event.data).byteLength > 1_000_000) {
 			report('error', 'Rejected an invalid or oversized bridge message.');
 			return;
 		}
@@ -111,7 +115,13 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 		inFlight.add(id);
 		try {
 			const result = await executeMcpTool(tool, message.arguments ?? {});
-			send({ type: 'tool_result', id, result });
+			if (!send({ type: 'tool_result', id, result })) {
+				send({
+					type: 'tool_result',
+					id,
+					result: { ok: false, error: { code: 'RESULT_TOO_LARGE', message: 'The result is too large to send. Reduce maxNotes or request fewer project details.' } }
+				});
+			}
 		} finally {
 			inFlight.delete(id);
 		}
