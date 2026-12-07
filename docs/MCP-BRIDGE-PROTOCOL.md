@@ -98,8 +98,8 @@ The MCP relay must publish equivalent JSON Schemas. The browser validates the va
 server-side validation is not a substitute for these checks.
 
 - `get_status`: no arguments.
-- `get_project`: optional `includeNotes:boolean`, `maxNotes:integer` (1–2000; default 1000).
-- `create_song`: optional `name:string` (1–100 chars), `bpm:number` (20–400, default 120),
+- `get_project`: optional `includeNotes:boolean`, `maxNotes:integer` (1–512; default 500).
+- `create_song`: optional `name:string` (1–100 chars), `confirmReplace:boolean` (default false), `bpm:number` (20–400, default 120),
   `numerator:integer` (1–16, default 4), `denominator:integer` (one of 1, 2, 4, 8, 16; default 4).
 - `set_tempo`: required `bpm:number` (20–400), optional `tick:integer` (0–10,000,000; default 0).
 - `add_track`: optional `name:string` (1–80 chars).
@@ -109,7 +109,7 @@ server-side validation is not a substitute for these checks.
 - `set_lyrics`: required `updates:array` (1–512 entries), each with `noteId:string`
   and `lyric:string` (1–80 chars). Note IDs must exist and must not repeat.
 - `validate_lyrics`: no arguments.
-- `render_song`: no arguments. Renders locally in the browser; it does not initiate audio playback.
+- `render_song`: no arguments. Starts rendering locally in the browser and returns immediately; poll `get_render_status` for completion. It does not initiate audio playback.
 - `get_render_status`: no arguments.
 
 The bridge intentionally does not expose an arbitrary `play` command. Browsers may require a direct
