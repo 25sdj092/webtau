@@ -1,38 +1,35 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "webtau-mcp",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-07",
-  "compatibility_flags": [
-    "nodejs_compat",
-    "global_fetch_strictly_public"
-  ],
-  "workers_dev": true,
-  "vars": {
-    "ALLOWED_ORIGIN": "https://25sdj092.github.io",
-    "MCP_RESOURCE": "https://webtau-mcp.REPLACE-WITH-YOUR-SUBDOMAIN.workers.dev/mcp"
-  },
-  "kv_namespaces": [
-    {
-      "binding": "OAUTH_KV",
-      "id": "00000000000000000000000000000000"
-    }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "RELAY",
-        "class_name": "WebtauRelay"
-      }
-    ]
-  },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": ["WebtauRelay"]
-    }
-  ],
-  "observability": {
-    "enabled": true
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "webtau-mcp",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-07",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"workers_dev": true,
+	"vars": {
+		"ALLOWED_ORIGIN": "https://25sdj092.github.io",
+		"MCP_RESOURCE": "https://webtau-mcp.REPLACE-WITH-YOUR-SUBDOMAIN.workers.dev/mcp"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "OAUTH_KV",
+			"id": "00000000000000000000000000000000"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "RELAY",
+				"class_name": "WebtauRelay"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["WebtauRelay"]
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
 }

@@ -12,7 +12,8 @@
 
 <section class="mcp-settings" aria-label="AI MCP connection">
 	<p class="hint">
-		Connect this open WebTAU tab to your remote MCP Worker. Audio synthesis and voicebank files stay in this browser.
+		Connect this open WebTAU tab to your remote MCP Worker. Audio synthesis and voicebank files stay
+		in this browser.
 	</p>
 	<div class="field">
 		<label for="mcp-endpoint">Browser Bridge URL</label>
@@ -39,16 +40,26 @@
 		<button class="btn primary" onclick={connect} disabled={!endpoint.trim() || !secret}>
 			Connect
 		</button>
-		<button class="btn" onclick={() => mcpConnection.disconnect()} disabled={mcpConnection.status === 'closed'}>
+		<button
+			class="btn"
+			onclick={() => mcpConnection.disconnect()}
+			disabled={mcpConnection.status === 'closed'}
+		>
 			Disconnect
 		</button>
 	</div>
-	<div class="status" class:connected={mcpConnection.status === 'connected'} role="status" aria-live="polite">
+	<div
+		class="status"
+		class:connected={mcpConnection.status === 'connected'}
+		role="status"
+		aria-live="polite"
+	>
 		<span class="dot"></span>
 		<span>{mcpConnection.status}: {mcpConnection.detail}</span>
 	</div>
 	<p class="hint security">
-		The secret is held in memory only. Do not send it to Claude, ChatGPT, or anyone else. Keep this tab open while an AI uses WebTAU tools.
+		The secret is held in memory only. Do not send it to Claude, ChatGPT, or anyone else. Keep this
+		tab open while an AI uses WebTAU tools.
 	</p>
 </section>
 

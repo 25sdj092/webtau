@@ -19,15 +19,15 @@ Relay to browser:
 
 ```json
 {
-  "type": "tool_call",
-  "id": "request-123",
-  "tool": "add_notes",
-  "arguments": {
-    "notes": [
-      { "tick": 0, "length": 240, "pitch": 60, "lyric": "ka" },
-      { "tick": 240, "length": 240, "pitch": 62, "lyric": "ki" }
-    ]
-  }
+	"type": "tool_call",
+	"id": "request-123",
+	"tool": "add_notes",
+	"arguments": {
+		"notes": [
+			{ "tick": 0, "length": 240, "pitch": 60, "lyric": "ka" },
+			{ "tick": 240, "length": 240, "pitch": 62, "lyric": "ki" }
+		]
+	}
 }
 ```
 
@@ -35,15 +35,15 @@ Browser to relay:
 
 ```json
 {
-  "type": "tool_result",
-  "id": "request-123",
-  "result": {
-    "ok": true,
-    "data": {
-      "added": 2,
-      "totalNotes": 2
-    }
-  }
+	"type": "tool_result",
+	"id": "request-123",
+	"result": {
+		"ok": true,
+		"data": {
+			"added": 2,
+			"totalNotes": 2
+		}
+	}
 }
 ```
 
@@ -91,7 +91,6 @@ The response is either `{ "ok": true, "data": ... }` or
 - Voicebank loading remains a user action in the browser. The bridge does not accept arbitrary
   remote paths or URLs as voicebank sources.
 
-
 ## Tool argument schemas
 
 The MCP relay must publish equivalent JSON Schemas. The browser validates the values again;
@@ -115,7 +114,6 @@ server-side validation is not a substitute for these checks.
 The bridge intentionally does not expose an arbitrary `play` command. Browsers may require a direct
 user gesture to resume audio playback; after rendering, the user can press WebTAU's Play control.
 
-
 ## Remote MCP server (Phase 3)
 
 The remote MCP endpoint is `https://<worker-host>/mcp` and uses OAuth-protected Streamable HTTP. Claude or another MCP client authorizes read/write access through the Worker consent page. The consent page requires the same Bridge secret configured as the Cloudflare Worker secret `BRIDGE_SECRET` and entered in WebTAU Settings. The secret is never sent to the MCP client or stored by WebTAU in localStorage.
@@ -123,6 +121,7 @@ The remote MCP endpoint is `https://<worker-host>/mcp` and uses OAuth-protected 
 The WebTAU browser tab connects to `wss://<worker-host>/browser`. Its Origin must exactly match the configured `ALLOWED_ORIGIN`. Only one browser tab may be connected to the single-owner relay at a time. The tab must remain open while a client uses WebTAU tools.
 
 The Worker exposes:
+
 - `/mcp`: authenticated MCP Streamable HTTP
 - `/authorize`: OAuth authorization and consent
 - `/browser`: authenticated browser WebSocket bridge

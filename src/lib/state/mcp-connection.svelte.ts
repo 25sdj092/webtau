@@ -15,11 +15,15 @@ class McpConnectionState {
 				token,
 				onStatus: (status, detail) => {
 					this.status = status;
-					this.detail = detail ?? (
-						status === 'connected' ? 'WebTAU is connected to the MCP relay.' :
-						status === 'connecting' ? 'Connecting to the MCP relay…' :
-						status === 'closed' ? 'Disconnected.' : 'Connection error.'
-					);
+					this.detail =
+						detail ??
+						(status === 'connected'
+							? 'WebTAU is connected to the MCP relay.'
+							: status === 'connecting'
+								? 'Connecting to the MCP relay…'
+								: status === 'closed'
+									? 'Disconnected.'
+									: 'Connection error.');
 				}
 			});
 			return true;
