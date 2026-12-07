@@ -112,8 +112,8 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 		}
 
 		case 'create_song': {
-			if (project.notes.length && args.confirmReplace !== true) {
-				throw new Error('The current song contains notes. Ask the user to confirm replacing it, then call create_song with confirmReplace: true.');
+			if ((project.notes.length > 0 || project.dirty) && args.confirmReplace !== true) {
+				throw new Error('The current project has notes or unsaved changes. Ask the user to confirm replacing it, then call create_song with confirmReplace: true.');
 			}
 			const name = args.name === undefined ? 'Untitled' : string(args.name, 'name', 100);
 			const bpm = number(args.bpm, 'bpm', 20, 400, 120);
