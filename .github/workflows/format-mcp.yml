@@ -1,0 +1,64 @@
+name: Format Phase 3 MCP files
+
+on:
+  push:
+    branches:
+      - "mcp/phase-3-remote-server"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: format-mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply repository Prettier settings to Phase 3 files
+        run: |
+          npx prettier --write \
+            .github/workflows/mcp-worker.yml \
+            docs/MCP-BRIDGE-PROTOCOL.md \
+            mcp-server/package.json \
+            mcp-server/src/index.ts \
+            mcp-server/src/relay.ts \
+            mcp-server/tsconfig.json \
+            mcp-server/wrangler.jsonc \
+            src/lib/components/McpSettings.svelte \
+            src/lib/mcp/browser-bridge.ts \
+            src/lib/mcp/command-api.test.ts \
+            src/lib/mcp/command-api.ts \
+            src/lib/state/mcp-connection.svelte.ts
+      - name: Commit formatting changes
+        run: |
+          if git diff --quiet; then
+            echo "All targeted files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            .github/workflows/mcp-worker.yml \
+            docs/MCP-BRIDGE-PROTOCOL.md \
+            mcp-server/package.json \
+            mcp-server/src/index.ts \
+            mcp-server/src/relay.ts \
+            mcp-server/tsconfig.json \
+            mcp-server/wrangler.jsonc \
+            src/lib/components/McpSettings.svelte \
+            src/lib/mcp/browser-bridge.ts \
+            src/lib/mcp/command-api.test.ts \
+            src/lib/mcp/command-api.ts \
+            src/lib/state/mcp-connection.svelte.ts
+          git commit -m "style: format Phase 3 MCP integration"
+          git push
