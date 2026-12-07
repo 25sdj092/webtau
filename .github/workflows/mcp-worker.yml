@@ -3,11 +3,11 @@ name: MCP Worker checks
 on:
   push:
     branches:
-      - "mcp/phase-3-remote-server"
+      - mcp/phase-3-remote-server
   pull_request:
     paths:
-      - "mcp-server/**"
-      - ".github/workflows/mcp-worker.yml"
+      - mcp-server/**
+      - .github/workflows/mcp-worker.yml
 
 permissions:
   contents: read
