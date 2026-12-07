@@ -27,7 +27,6 @@ jobs:
       - name: Apply repository Prettier settings to Phase 3 files
         run: |
           npx prettier --write \
-            .github/workflows/mcp-worker.yml \
             docs/MCP-BRIDGE-PROTOCOL.md \
             mcp-server/package.json \
             mcp-server/src/index.ts \
@@ -48,7 +47,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add \
-            .github/workflows/mcp-worker.yml \
             docs/MCP-BRIDGE-PROTOCOL.md \
             mcp-server/package.json \
             mcp-server/src/index.ts \
