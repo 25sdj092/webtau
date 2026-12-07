@@ -9,6 +9,7 @@ import { voicebank } from '#lib/state/voicebank.svelte';
 const MAX_BATCH_NOTES = 512;
 const MAX_PROJECT_NOTES = 2000;
 const MAX_RETURNED_NOTES = 512;
+const MAX_RETURNED_NOTES = 512;
 const MAX_TICK = 10_000_000;
 
 export type McpToolName =
