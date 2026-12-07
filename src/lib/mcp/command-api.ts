@@ -226,9 +226,11 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 		case 'render_song': {
 			if (!voicebank.current) throw new Error('Load a voicebank in WebTAU before rendering.');
 			if (!project.notes.length) throw new Error('Add notes before rendering.');
-			const ready = await playback.render();
+			// Start rendering without keeping the MCP request open for the full song.
+			const renderTask = playback.render();
+			void renderTask.catch(() => {});
 			return {
-				ready,
+				started: playback.busy || playback.status === 'ready',
 				status: playback.status,
 				progress: playback.progress,
 				message: playback.message,
