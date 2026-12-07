@@ -243,7 +243,7 @@ function asMcpResult(result: ToolPayload) {
 
 const bindings = workerEnv as unknown as Env;
 
-function requireScopes(scopes: string[]) {
+function requireScopes<const Scopes extends readonly [string, ...string[]]>(scopes: Scopes) {
 	return ({ authInfo }: { authInfo?: { scopes: string[] } }) =>
 		scopes.every((scope) => authInfo?.scopes.includes(scope))
 			? undefined
