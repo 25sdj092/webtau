@@ -26,9 +26,11 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 		throw new Error('The MCP Bridge must use secure WebSocket (wss). Only localhost may use ws.');
 	}
 	if (endpoint.username || endpoint.password || endpoint.hash || endpoint.search) {
-		throw new Error('The MCP Bridge URL must not contain credentials or a fragment.');
+		throw new Error('The bridge URL must not contain credentials, query parameters or a fragment.');
 	}
-	if (typeof options.token !== 'string' || !/^[A-Za-z0-9_-]{32,512}$/.test(options.token)) {
+	if (endpoint.pathname !== '/browser') {
+		throw new Error('The bridge endpoint must end with /browser.');
+	}	if (typeof options.token !== 'string' || !/^[A-Za-z0-9_-]{32,512}$/.test(options.token)) {
 		throw new Error('The bridge token must be a 32–512 character base64url-style secret.');
 	}
 
