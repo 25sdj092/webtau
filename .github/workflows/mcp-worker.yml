@@ -1,6 +1,9 @@
 name: MCP Worker checks
 
 on:
+  push:
+    branches:
+      - "mcp/phase-3-remote-server"
   pull_request:
     paths:
       - "mcp-server/**"
