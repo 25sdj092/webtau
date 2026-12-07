@@ -90,3 +90,27 @@ The response is either `{ "ok": true, "data": ... }` or
 - Do not put pairing tokens in URLs, source code, public repository secrets, or logs.
 - Voicebank loading remains a user action in the browser. The bridge does not accept arbitrary
   remote paths or URLs as voicebank sources.
+
+
+## Tool argument schemas
+
+The MCP relay must publish equivalent JSON Schemas. The browser validates the values again;
+server-side validation is not a substitute for these checks.
+
+- `get_status`: no arguments.
+- `get_project`: optional `includeNotes:boolean`, `maxNotes:integer` (1–2000; default 1000).
+- `create_song`: optional `name:string` (1–100 chars), `bpm:number` (20–400, default 120),
+  `numerator:integer` (1–16, default 4), `denominator:integer` (one of 1, 2, 4, 8, 16; default 4).
+- `set_tempo`: required `bpm:number` (20–400), optional `tick:integer` (0–10,000,000; default 0).
+- `add_track`: optional `name:string` (1–80 chars).
+- `add_notes`: required `notes:array` (1–512 entries). Each entry requires `tick:integer`
+  (0–10,000,000), `length:integer` (15–10,000,000), and `pitch:integer` (12–119);
+  optional `lyric:string` (1–80 chars) and `trackId:string` (existing track ID).
+- `set_lyrics`: required `updates:array` (1–512 entries), each with `noteId:string`
+  and `lyric:string` (1–80 chars). Note IDs must exist and must not repeat.
+- `validate_lyrics`: no arguments.
+- `render_song`: no arguments. Renders locally in the browser; it does not initiate audio playback.
+- `get_render_status`: no arguments.
+
+The bridge intentionally does not expose an arbitrary `play` command. Browsers may require a direct
+user gesture to resume audio playback; after rendering, the user can press WebTAU's Play control.
