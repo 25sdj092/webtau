@@ -85,7 +85,7 @@ The response is either `{ "ok": true, "data": ... }` or
 ## Security notes
 
 - Production relay connections must use WSS.
-- Pairing tokens must be high-entropy, revocable and scoped to one browser session.
+- Pairing tokens must be high-entropy base64url-style secrets (at least 32 characters), revocable and scoped to one browser session.
 - The relay must authorize each tool call and bind it to the browser session that paired it.
 - Do not put pairing tokens in URLs, source code, public repository secrets, or logs.
 - Voicebank loading remains a user action in the browser. The bridge does not accept arbitrary
