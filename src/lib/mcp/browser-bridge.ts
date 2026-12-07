@@ -28,8 +28,8 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 	if (endpoint.username || endpoint.password || endpoint.hash || endpoint.search) {
 		throw new Error('The MCP Bridge URL must not contain credentials or a fragment.');
 	}
-	if (typeof options.token !== 'string' || options.token.length < 16 || options.token.length > 512) {
-		throw new Error('The bridge token must contain between 16 and 512 characters.');
+	if (typeof options.token !== 'string' || !/^[A-Za-z0-9_-]{32,512}$/.test(options.token)) {
+		throw new Error('The bridge token must be a 32–512 character base64url-style secret.');
 	}
 
 	const report = (status: BrowserBridgeStatus, detail?: string) => options.onStatus?.(status, detail);
