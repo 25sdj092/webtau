@@ -11,7 +11,7 @@ export interface BrowserBridgeOptions {
 /**
  * Connects the open WebTAU tab to the remote MCP relay.
  *
- * Wire protocol (implemented by mcp-server in the next phase):
+ * Wire protocol (implemented by mcp-server/src/relay.ts):
  * - Browser -> relay: { type: "authenticate", token }
  * - Relay -> browser: { type: "authenticated" }
  * - Relay -> browser: { type: "tool_call", id, tool, arguments }
