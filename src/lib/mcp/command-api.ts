@@ -8,6 +8,7 @@ import { voicebank } from '#lib/state/voicebank.svelte';
 
 const MAX_BATCH_NOTES = 512;
 const MAX_PROJECT_NOTES = 2000;
+const MAX_RETURNED_NOTES = 512;
 const MAX_TICK = 10_000_000;
 
 export type McpToolName =
@@ -99,7 +100,7 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 
 		case 'get_project': {
 			const includeNotes = args.includeNotes !== false;
-			const maxNotes = number(args.maxNotes, 'maxNotes', 1, MAX_PROJECT_NOTES, 1000);
+			const maxNotes = number(args.maxNotes, 'maxNotes', 1, MAX_RETURNED_NOTES, 500);
 			const data = project.toData();
 			return {
 				...data,
@@ -111,6 +112,9 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 		}
 
 		case 'create_song': {
+			if (project.notes.length && args.confirmReplace !== true) {
+				throw new Error('The current song contains notes. Ask the user to confirm replacing it, then call create_song with confirmReplace: true.');
+			}
 			const name = args.name === undefined ? 'Untitled' : string(args.name, 'name', 100);
 			const bpm = number(args.bpm, 'bpm', 20, 400, 120);
 			const numerator = number(args.numerator, 'numerator', 1, 16, 4);
