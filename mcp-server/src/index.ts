@@ -243,6 +243,13 @@ function asMcpResult(result: ToolPayload) {
 
 const bindings = workerEnv as unknown as Env;
 
+function requireScopes(scopes: string[]) {
+	return ({ authInfo }: { authInfo?: { scopes: string[] } }) =>
+		scopes.every((scope) => authInfo?.scopes.includes(scope))
+			? undefined
+			: { scopes };
+}
+
 function createServer() {
 	const server = new McpServer({
 		name: "webtau",
@@ -251,14 +258,16 @@ function createServer() {
 
 	server.registerTool("get_bridge_status", {
 		description: "Check whether the WebTAU browser tab is connected and how many tool calls are active.",
-		inputSchema: z.object({})
+		inputSchema: z.object({}),
+		scopeChallenge: requireScopes(["mcp:read"])
 	}, async () => ({
 		content: [{ type: "text", text: JSON.stringify(await relayStatus(bindings)) }]
 	}));
 
 	server.registerTool("get_status", {
 		description: "Read the current WebTAU project, voicebank, tempo, track count and render status.",
-		inputSchema: z.object({})
+		inputSchema: z.object({}),
+		scopeChallenge: requireScopes(["mcp:read"])
 	}, async () => asMcpResult(await callBrowser(bindings, "get_status")));
 
 	server.registerTool("get_project", {
@@ -266,7 +275,8 @@ function createServer() {
 		inputSchema: z.object({
 			includeNotes: z.boolean().optional(),
 			maxNotes: z.number().int().min(1).max(512).optional()
-		})
+		}),
+		scopeChallenge: requireScopes(["mcp:read"])
 	}, async (args) => asMcpResult(await callBrowser(bindings, "get_project", args)));
 
 	server.registerTool("create_song", {
@@ -277,7 +287,8 @@ function createServer() {
 			bpm: z.number().min(20).max(400).optional(),
 			numerator: z.number().int().min(1).max(16).optional(),
 			denominator: z.number().int().refine((n) => [1, 2, 4, 8, 16].includes(n)).optional()
-		})
+		}),
+		scopeChallenge: requireScopes(["mcp:read", "mcp:write"])
 	}, async (args) => asMcpResult(await callBrowser(bindings, "create_song", args)));
 
 	server.registerTool("set_tempo", {
@@ -285,12 +296,14 @@ function createServer() {
 		inputSchema: z.object({
 			bpm: z.number().min(20).max(400),
 			tick: z.number().int().min(0).max(10_000_000).optional()
-		})
+		}),
+		scopeChallenge: requireScopes(["mcp:read", "mcp:write"])
 	}, async (args) => asMcpResult(await callBrowser(bindings, "set_tempo", args)));
 
 	server.registerTool("add_track", {
 		description: "Add a new track to the current WebTAU song.",
-		inputSchema: z.object({ name: z.string().min(1).max(80).optional() })
+		inputSchema: z.object({ name: z.string().min(1).max(80).optional() }),
+		scopeChallenge: requireScopes(["mcp:read", "mcp:write"])
 	}, async (args) => asMcpResult(await callBrowser(bindings, "add_track", args)));
 
 	server.registerTool("add_notes", {
@@ -303,7 +316,8 @@ function createServer() {
 				lyric: z.string().min(1).max(80).optional(),
 				trackId: z.string().min(1).max(100).optional()
 			})).min(1).max(512)
-		})
+		}),
+		scopeChallenge: requireScopes(["mcp:read", "mcp:write"])
 	}, async (args) => asMcpResult(await callBrowser(bindings, "add_notes", args)));
 
 	server.registerTool("set_lyrics", {
@@ -313,31 +327,42 @@ function createServer() {
 				noteId: z.string().min(1).max(100),
 				lyric: z.string().min(1).max(80)
 			})).min(1).max(512)
-		})
+		}),
+		scopeChallenge: requireScopes(["mcp:read", "mcp:write"])
 	}, async (args) => asMcpResult(await callBrowser(bindings, "set_lyrics", args)));
 
 	server.registerTool("validate_lyrics", {
 		description: "Check whether each current note lyric can be resolved by the voicebank loaded in WebTAU.",
-		inputSchema: z.object({})
+		inputSchema: z.object({}),
+		scopeChallenge: requireScopes(["mcp:read"])
 	}, async () => asMcpResult(await callBrowser(bindings, "validate_lyrics")));
 
 	server.registerTool("render_song", {
-		description: "Synthesize the current WebTAU song in the connected browser. This renders audio but does not start playback.",
-		inputSchema: z.object({})
+		description: "Start synthesis of the current WebTAU song in the connected browser and return immediately. Poll get_render_status for completion; this does not start playback.",
+		inputSchema: z.object({}),
+		scopeChallenge: requireScopes(["mcp:read", "mcp:write"])
 	}, async () => asMcpResult(await callBrowser(bindings, "render_song")));
 
 	server.registerTool("get_render_status", {
 		description: "Read the current browser-side audio rendering progress and missing lyrics.",
-		inputSchema: z.object({})
+		inputSchema: z.object({}),
+		scopeChallenge: requireScopes(["mcp:read"])
 	}, async () => asMcpResult(await callBrowser(bindings, "get_render_status")));
 
 	return server;
 }
 
-const apiHandler = createMcpHandler(
+const mcpHandler = createMcpHandler(
 	createServer,
 	{ route: "/mcp", responseMode: "auto" }
 );
+
+// OAuthProvider expects an ExportedHandler object with a fetch method.
+const apiHandler = {
+	fetch(request: Request, env: Env, ctx: ExecutionContext) {
+		return mcpHandler(request, env, ctx);
+	}
+};
 
 const provider = new OAuthProvider<Env>({
 	apiRoute: "/mcp",
@@ -357,7 +382,7 @@ const provider = new OAuthProvider<Env>({
 	tokenEndpoint: "/oauth/token",
 	clientRegistrationEndpoint: "/oauth/register",
 	scopesSupported: OAUTH_SCOPES,
-	requiredScopes: ["mcp:read", "mcp:write"],
+	requiredScopes: ["mcp:read"],
 	clientIdMetadataDocumentEnabled: true,
 	resourceMetadata: {
 		resource: bindings.MCP_RESOURCE,
