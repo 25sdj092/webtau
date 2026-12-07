@@ -19,15 +19,15 @@ Relay to browser:
 
 ```json
 {
-  "type": "tool_call",
-  "id": "request-123",
-  "tool": "add_notes",
-  "arguments": {
-    "notes": [
-      { "tick": 0, "length": 240, "pitch": 60, "lyric": "ka" },
-      { "tick": 240, "length": 240, "pitch": 62, "lyric": "ki" }
-    ]
-  }
+	"type": "tool_call",
+	"id": "request-123",
+	"tool": "add_notes",
+	"arguments": {
+		"notes": [
+			{ "tick": 0, "length": 240, "pitch": 60, "lyric": "ka" },
+			{ "tick": 240, "length": 240, "pitch": 62, "lyric": "ki" }
+		]
+	}
 }
 ```
 
@@ -35,15 +35,15 @@ Browser to relay:
 
 ```json
 {
-  "type": "tool_result",
-  "id": "request-123",
-  "result": {
-    "ok": true,
-    "data": {
-      "added": 2,
-      "totalNotes": 2
-    }
-  }
+	"type": "tool_result",
+	"id": "request-123",
+	"result": {
+		"ok": true,
+		"data": {
+			"added": 2,
+			"totalNotes": 2
+		}
+	}
 }
 ```
 
@@ -91,15 +91,14 @@ The response is either `{ "ok": true, "data": ... }` or
 - Voicebank loading remains a user action in the browser. The bridge does not accept arbitrary
   remote paths or URLs as voicebank sources.
 
-
 ## Tool argument schemas
 
 The MCP relay must publish equivalent JSON Schemas. The browser validates the values again;
 server-side validation is not a substitute for these checks.
 
 - `get_status`: no arguments.
-- `get_project`: optional `includeNotes:boolean`, `maxNotes:integer` (1–2000; default 1000).
-- `create_song`: optional `name:string` (1–100 chars), `bpm:number` (20–400, default 120),
+- `get_project`: optional `includeNotes:boolean`, `maxNotes:integer` (1–512; default 500).
+- `create_song`: optional `name:string` (1–100 chars), `confirmReplace:boolean` (default false), `bpm:number` (20–400, default 120),
   `numerator:integer` (1–16, default 4), `denominator:integer` (one of 1, 2, 4, 8, 16; default 4).
 - `set_tempo`: required `bpm:number` (20–400), optional `tick:integer` (0–10,000,000; default 0).
 - `add_track`: optional `name:string` (1–80 chars).
@@ -109,8 +108,33 @@ server-side validation is not a substitute for these checks.
 - `set_lyrics`: required `updates:array` (1–512 entries), each with `noteId:string`
   and `lyric:string` (1–80 chars). Note IDs must exist and must not repeat.
 - `validate_lyrics`: no arguments.
-- `render_song`: no arguments. Renders locally in the browser; it does not initiate audio playback.
+- `render_song`: no arguments. Starts rendering locally in the browser and returns immediately; poll `get_render_status` for completion. It does not initiate audio playback.
 - `get_render_status`: no arguments.
 
 The bridge intentionally does not expose an arbitrary `play` command. Browsers may require a direct
 user gesture to resume audio playback; after rendering, the user can press WebTAU's Play control.
+
+## Remote MCP server (Phase 3)
+
+The remote MCP endpoint is `https://<worker-host>/mcp` and uses OAuth-protected Streamable HTTP. Claude or another MCP client authorizes read/write access through the Worker consent page. The consent page requires the same Bridge secret configured as the Cloudflare Worker secret `BRIDGE_SECRET` and entered in WebTAU Settings. The secret is never sent to the MCP client or stored by WebTAU in localStorage.
+
+The WebTAU browser tab connects to `wss://<worker-host>/browser`. Its Origin must exactly match the configured `ALLOWED_ORIGIN`. Only one browser tab may be connected to the single-owner relay at a time. The tab must remain open while a client uses WebTAU tools.
+
+The Worker exposes:
+
+- `/mcp`: authenticated MCP Streamable HTTP
+- `/authorize`: OAuth authorization and consent
+- `/browser`: authenticated browser WebSocket bridge
+
+The Worker uses a Durable Object to hold the hibernatable browser WebSocket and forward tool calls. The browser performs synthesis; the Worker never receives voicebank sample files or rendered PCM.
+
+## Limits and safety
+
+- Browser relay messages are capped at 1 MB.
+- At most 8 tool calls may be in flight.
+- The relay waits up to 90 seconds for a browser tool result.
+- Project reads return at most 512 notes per request.
+- Batch note and lyric writes accept at most 512 entries.
+- The project is capped at 2,000 notes for MCP batch writes.
+- `create_song` refuses to replace a project containing notes unless `confirmReplace: true` is passed after the user has confirmed replacement.
+- Audio rendering does not automatically start playback; a user gesture may still be required by the browser.

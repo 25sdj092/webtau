@@ -22,17 +22,24 @@ export interface BrowserBridgeOptions {
  */
 export function connectBrowserBridge(options: BrowserBridgeOptions) {
 	const endpoint = new URL(options.endpoint);
-	if (endpoint.protocol !== 'wss:' && !(endpoint.protocol === 'ws:' && endpoint.hostname === 'localhost')) {
+	if (
+		endpoint.protocol !== 'wss:' &&
+		!(endpoint.protocol === 'ws:' && endpoint.hostname === 'localhost')
+	) {
 		throw new Error('The MCP Bridge must use secure WebSocket (wss). Only localhost may use ws.');
 	}
 	if (endpoint.username || endpoint.password || endpoint.hash || endpoint.search) {
-		throw new Error('The MCP Bridge URL must not contain credentials or a fragment.');
+		throw new Error('The bridge URL must not contain credentials, query parameters or a fragment.');
+	}
+	if (endpoint.pathname !== '/browser') {
+		throw new Error('The bridge endpoint must end with /browser.');
 	}
 	if (typeof options.token !== 'string' || !/^[A-Za-z0-9_-]{32,512}$/.test(options.token)) {
 		throw new Error('The bridge token must be a 32–512 character base64url-style secret.');
 	}
 
-	const report = (status: BrowserBridgeStatus, detail?: string) => options.onStatus?.(status, detail);
+	const report = (status: BrowserBridgeStatus, detail?: string) =>
+		options.onStatus?.(status, detail);
 	const socket = new WebSocket(endpoint);
 	const inFlight = new Set<string>();
 	let authenticated = false;
@@ -53,7 +60,10 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 	});
 
 	socket.addEventListener('message', async (event: MessageEvent) => {
-		if (typeof event.data !== 'string' || new TextEncoder().encode(event.data).byteLength > 1_000_000) {
+		if (
+			typeof event.data !== 'string' ||
+			new TextEncoder().encode(event.data).byteLength > 1_000_000
+		) {
 			report('error', 'Rejected an invalid or oversized bridge message.');
 			return;
 		}
@@ -91,15 +101,28 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 			send({
 				type: 'tool_result',
 				id: typeof id === 'string' ? id : '',
-				result: { ok: false, error: { code: 'NOT_AUTHENTICATED', message: 'Authenticate the bridge before sending tools.' } }
+				result: {
+					ok: false,
+					error: {
+						code: 'NOT_AUTHENTICATED',
+						message: 'Authenticate the bridge before sending tools.'
+					}
+				}
 			});
 			return;
 		}
-		if (typeof id !== 'string' || !/^[a-zA-Z0-9._:-]{1,128}$/.test(id) || typeof tool !== 'string') {
+		if (
+			typeof id !== 'string' ||
+			!/^[a-zA-Z0-9._:-]{1,128}$/.test(id) ||
+			typeof tool !== 'string'
+		) {
 			send({
 				type: 'tool_result',
 				id: typeof id === 'string' ? id : '',
-				result: { ok: false, error: { code: 'INVALID_REQUEST', message: 'Invalid tool call ID or name.' } }
+				result: {
+					ok: false,
+					error: { code: 'INVALID_REQUEST', message: 'Invalid tool call ID or name.' }
+				}
 			});
 			return;
 		}
@@ -107,7 +130,13 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 			send({
 				type: 'tool_result',
 				id,
-				result: { ok: false, error: { code: 'DUPLICATE_REQUEST', message: 'A request with this ID is already running.' } }
+				result: {
+					ok: false,
+					error: {
+						code: 'DUPLICATE_REQUEST',
+						message: 'A request with this ID is already running.'
+					}
+				}
 			});
 			return;
 		}
@@ -119,7 +148,14 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 				send({
 					type: 'tool_result',
 					id,
-					result: { ok: false, error: { code: 'RESULT_TOO_LARGE', message: 'The result is too large to send. Reduce maxNotes or request fewer project details.' } }
+					result: {
+						ok: false,
+						error: {
+							code: 'RESULT_TOO_LARGE',
+							message:
+								'The result is too large to send. Reduce maxNotes or request fewer project details.'
+						}
+					}
 				});
 			}
 		} finally {
@@ -129,7 +165,10 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 
 	socket.addEventListener('close', (event) => {
 		authenticated = false;
-		report('closed', event.reason || (closedByUser ? 'Disconnected.' : 'The bridge connection closed.'));
+		report(
+			'closed',
+			event.reason || (closedByUser ? 'Disconnected.' : 'The bridge connection closed.')
+		);
 	});
 
 	socket.addEventListener('error', () => {
@@ -145,7 +184,8 @@ export function connectBrowserBridge(options: BrowserBridgeOptions) {
 		get status(): BrowserBridgeStatus {
 			if (socket.readyState === WebSocket.CONNECTING) return 'connecting';
 			if (socket.readyState === WebSocket.OPEN && authenticated) return 'connected';
-			if (socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) return 'closed';
+			if (socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING)
+				return 'closed';
 			return 'connecting';
 		}
 	};

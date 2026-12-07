@@ -1,0 +1,28 @@
+name: MCP Worker checks
+
+on:
+  push:
+    branches:
+      - mcp/phase-3-remote-server
+  pull_request:
+    paths:
+      - mcp-server/**
+      - .github/workflows/mcp-worker.yml
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install MCP Worker dependencies
+        working-directory: mcp-server
+        run: npm install --no-audit --no-fund
+      - name: Generate Cloudflare Worker types and type-check
+        working-directory: mcp-server
+        run: npm run check

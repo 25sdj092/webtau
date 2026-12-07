@@ -81,7 +81,6 @@ describe('WebTAU MCP command API', () => {
 		expect(project.notes[0].lyric).toBe('a');
 	});
 
-
 	it('requires explicit confirmation before replacing an existing song', async () => {
 		await executeMcpTool('add_notes', {
 			notes: [{ tick: 0, length: 240, pitch: 60, lyric: 'ka' }]

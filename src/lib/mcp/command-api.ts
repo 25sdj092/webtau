@@ -46,7 +46,13 @@ function string(value: unknown, label: string, max = 120, optional = false): str
 	return value.trim();
 }
 
-function number(value: unknown, label: string, min: number, max: number, fallback?: number): number {
+function number(
+	value: unknown,
+	label: string,
+	min: number,
+	max: number,
+	fallback?: number
+): number {
 	const n = value === undefined ? fallback : value;
 	if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) {
 		throw new Error(`${label} must be a number between ${min} and ${max}.`);
@@ -112,8 +118,10 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 		}
 
 		case 'create_song': {
-			if (project.notes.length && args.confirmReplace !== true) {
-				throw new Error('The current song contains notes. Ask the user to confirm replacing it, then call create_song with confirmReplace: true.');
+			if ((project.notes.length > 0 || project.dirty) && args.confirmReplace !== true) {
+				throw new Error(
+					'The current project has notes or unsaved changes. Ask the user to confirm replacing it, then call create_song with confirmReplace: true.'
+				);
 			}
 			const name = args.name === undefined ? 'Untitled' : string(args.name, 'name', 100);
 			const bpm = number(args.bpm, 'bpm', 20, 400, 120);
@@ -155,7 +163,9 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 				throw new Error(`A single request may add at most ${MAX_BATCH_NOTES} notes.`);
 			}
 			if (project.notes.length + args.notes.length > MAX_PROJECT_NOTES) {
-				throw new Error(`The project is limited to ${MAX_PROJECT_NOTES} notes for MCP batch operations.`);
+				throw new Error(
+					`The project is limited to ${MAX_PROJECT_NOTES} notes for MCP batch operations.`
+				);
 			}
 			const trackIds = new Set(project.tracks.map((track) => track.id));
 			const additions = args.notes.map((raw, index) => {
@@ -163,9 +173,13 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 				const tick = number(item.tick, `notes[${index}].tick`, 0, MAX_TICK);
 				const length = number(item.length, `notes[${index}].length`, 15, MAX_TICK);
 				const pitch = number(item.pitch, `notes[${index}].pitch`, 12, 119);
-				const track = item.trackId === undefined ? project.activeTrack : string(item.trackId, `notes[${index}].trackId`, 100);
+				const track =
+					item.trackId === undefined
+						? project.activeTrack
+						: string(item.trackId, `notes[${index}].trackId`, 100);
 				if (!trackIds.has(track)) throw new Error(`notes[${index}] refers to an unknown track.`);
-				const lyric = item.lyric === undefined ? 'a' : string(item.lyric, `notes[${index}].lyric`, 80);
+				const lyric =
+					item.lyric === undefined ? 'a' : string(item.lyric, `notes[${index}].lyric`, 80);
 				return createNote({ track, tick, length, pitch, lyric });
 			});
 			project.edit((existing) => sortNotes([...existing, ...additions]));
@@ -195,10 +209,12 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 			for (const id of updates.keys()) {
 				if (!existingIds.has(id)) throw new Error(`Unknown noteId: ${id}`);
 			}
-			project.edit((notes) => notes.map((note) => {
-				const lyric = updates.get(note.id);
-				return lyric === undefined ? note : { ...note, lyric };
-			}));
+			project.edit((notes) =>
+				notes.map((note) => {
+					const lyric = updates.get(note.id);
+					return lyric === undefined ? note : { ...note, lyric };
+				})
+			);
 			return { updated: updates.size };
 		}
 
@@ -226,9 +242,11 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 		case 'render_song': {
 			if (!voicebank.current) throw new Error('Load a voicebank in WebTAU before rendering.');
 			if (!project.notes.length) throw new Error('Add notes before rendering.');
-			const ready = await playback.render();
+			// Start rendering without keeping the MCP request open for the full song.
+			const renderTask = playback.render();
+			void renderTask.catch(() => {});
 			return {
-				ready,
+				started: playback.busy || playback.status === 'ready',
 				status: playback.status,
 				progress: playback.progress,
 				message: playback.message,
@@ -254,16 +272,22 @@ async function runTool(tool: McpToolName, rawArgs: unknown): Promise<unknown> {
 }
 
 /** Executes only the explicitly allow-listed WebTAU tools. No eval or arbitrary property access. */
-export async function executeMcpTool(
-	tool: string,
-	args: unknown = {}
-): Promise<McpToolResult> {
+export async function executeMcpTool(tool: string, args: unknown = {}): Promise<McpToolResult> {
 	try {
 		const allowed: readonly string[] = [
-			'get_status', 'get_project', 'create_song', 'set_tempo', 'add_track',
-			'add_notes', 'set_lyrics', 'validate_lyrics', 'render_song', 'get_render_status'
+			'get_status',
+			'get_project',
+			'create_song',
+			'set_tempo',
+			'add_track',
+			'add_notes',
+			'set_lyrics',
+			'validate_lyrics',
+			'render_song',
+			'get_render_status'
 		];
-		if (!allowed.includes(tool)) return { ok: false, error: { code: 'UNKNOWN_TOOL', message: `Unknown tool: ${tool}` } };
+		if (!allowed.includes(tool))
+			return { ok: false, error: { code: 'UNKNOWN_TOOL', message: `Unknown tool: ${tool}` } };
 		const data = await runTool(tool as McpToolName, args);
 		return { ok: true, data };
 	} catch (error) {

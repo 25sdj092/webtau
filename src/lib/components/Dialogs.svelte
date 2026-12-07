@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Dialog from './Dialog.svelte';
+	import McpSettings from './McpSettings.svelte';
 	import LyricDoctor from './LyricDoctor.svelte';
 	import { plugins } from '#lib/state/plugins.svelte';
 	import { playback } from '#lib/state/playback.svelte';
@@ -178,6 +179,9 @@
 				</label>
 			{/each}
 		</div>
+
+		<h3>AI / MCP</h3>
+		<McpSettings />
 
 		<h3>Appearance</h3>
 		<div class="field">
